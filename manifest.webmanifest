@@ -1,0 +1,9 @@
+{
+  "name": "Ficha de Treino",
+  "short_name": "Treino",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#13171b",
+  "theme_color": "#13171b",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

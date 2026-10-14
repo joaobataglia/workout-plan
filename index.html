@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ficha de Treino</title>
+<meta name="theme-color" content="#141719">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="wrap">
+  <header class="masthead">
+    <div>
+      <h1>Ficha de treino</h1>
+      <p>3 treinos por semana, foco em hipertrofia, coluna protegida</p>
+    </div>
+    <button id="wake" class="switch" role="switch" aria-checked="false" hidden><span class="knob" aria-hidden="true"></span>Tela ligada</button>
+  </header>
+
+  <div class="top">
+    <nav role="tablist" aria-label="Treino">
+      <button role="tab" data-day="perna">Perna</button>
+      <button role="tab" data-day="peito">Peito e costas</button>
+      <button role="tab" data-day="bracos">Ombro e braços</button>
+    </nav>
+    <div id="progress" class="progress"></div>
+  </div>
+
+  <main id="day"></main>
+
+  <details class="rules">
+    <summary><span><b>Regras gerais</b><small>Intensidade, progressão, aquecimento e bi-set</small></span></summary>
+    <ul>
+      <li><b>RIR 1–2</b> (1–2 repetições de sobra) nos compostos. <b>Falha</b> nos isoladores.</li>
+      <li><b>Execução:</b> desça em 2–3s, suba firme, sem quicar embaixo.</li>
+      <li><b>Parciais alongadas:</b> nos isoladores, ao falhar na última série, faça mais algumas parciais na parte alongada.</li>
+      <li><b>Progressão:</b> bateu o topo da faixa em todas as séries, sobe o menor incremento possível (~2–5%) e volta ao fundo da faixa.</li>
+      <li><b>Deload:</b> se o desempenho travar 2 treinos seguidos, ou a cada 6–8 semanas, faça uma semana com metade das séries.</li>
+      <li><b>Aquecimento:</b> 5 min de bike + 1–2 séries leves do primeiro exercício, e 1 série leve no primeiro exercício de cada grupo muscular novo.</li>
+      <li><b>Bi-set:</b> faça os dois exercícios em sequência e descanse só depois do par.</li>
+      <li><b>Séries:</b> toque no número da série ao terminar. O descanso começa sozinho.</li>
+    </ul>
+  </details>
+</div>
+
+<div id="timer" class="timer" hidden>
+  <div class="tbar" aria-hidden="true"><i></i></div>
+  <span class="t" role="timer">0:00</span>
+  <span class="lbl" role="status"></span>
+  <button id="t-add">+30s</button>
+  <button id="t-stop">Parar</button>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
