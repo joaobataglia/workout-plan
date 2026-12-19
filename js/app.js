@@ -1,4 +1,4 @@
-// Lógica da ficha: abas, séries do dia, carga por exercício, timer de descanso e tela ligada
+// Lógica da ficha: abas, séries do dia, carga e histórico por exercício, timer de descanso e tela ligada
 
 const store = {
   get(k, def) { try { const v = localStorage.getItem(k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
@@ -6,8 +6,40 @@ const store = {
 };
 
 const today = () => new Date().toLocaleDateString("sv"); // YYYY-MM-DD no fuso local
-const idOf = e => day + ":" + e.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// Item do treino + exercício do catálogo = o que a tela usa (id = ID do catálogo)
+for (const [k, d] of Object.entries(D)) d.items = d.items.map(it => {
+  if (it.sec) return it;
+  if (!EX[it.ex]) { console.error(`Treino ${k}: exercício "${it.ex}" não existe em exercises.js`); return null; }
+  return { ...EX[it.ex], ...it, id: it.ex };
+}).filter(Boolean);
+
+// ---- Migração única: carga antiga era salva por "treino:nome-do-exercicio" ----
+const OLD_IDS = {
+  "panturrilha-no-leg-press": "panturrilha-leg-press", "roda-abdominal-ab-wheel": "roda-abdominal",
+  "lenhador-na-polia": "lenhador-polia", "supino-inclinado-com-halteres": "supino-inclinado-halteres",
+  "supino-reto-maquina-ou-barra": "supino-reto", "remada-apoiada-no-peito": "remada-apoiada",
+  "crucifixo-na-polia-ou-peck-deck": "crucifixo-peito", "pullover-na-polia": "pullover-polia",
+  "abdominal-na-polia": "abdominal-polia", "desenvolvimento-com-halteres-sentado": "desenvolvimento-halteres",
+  "elevacao-lateral-na-polia": "elevacao-lateral-polia", "rosca-inclinada-com-halteres": "rosca-inclinada",
+  "triceps-frances-na-polia": "triceps-frances-polia", "crucifixo-invertido-peck-deck": "crucifixo-invertido",
+  "elevacao-de-pernas-pendurado": "elevacao-pernas-pendurado"
+};
+if (store.get("v", 1) < 2) {
+  const old = store.get("loads", {}), kg = store.get("kg", {});
+  for (const [key, v] of Object.entries(old)) {
+    const slug = key.split(":").pop(), id = OLD_IDS[slug] || slug;
+    if (EX[id] && !kg[id]) kg[id] = v;
+    else if (!EX[id]) console.warn("Carga antiga sem exercício correspondente:", key, v);
+  }
+  store.set("kg", kg);
+  store.set("v", 2); // "loads" fica guardado como backup
+}
+
+// Pede ao navegador para não apagar os dados sozinho (Safari apaga sites parados há ~7 dias)
+navigator.storage?.persist?.().catch(() => {});
 
 // Treino selecionado: mesmo dia mantém, dia novo (ao abrir o site) avança pro próximo, em loop
 const ORDER = Object.keys(D);
@@ -16,17 +48,13 @@ let day = !sel || !D[sel.day] ? ORDER[0]
   : sel.date === today() ? sel.day
   : ORDER[(ORDER.indexOf(sel.day) + 1) % ORDER.length];
 const saveDay = () => store.set("sel", { day, date: today() });
-let week = store.get("week", "A") === "B" ? "B" : "A";
-// Ao avançar automaticamente para um treino com semanas A/B, alterna a semana (o botão manual continua valendo)
-if (sel && D[sel.day] && sel.date !== today() && D[day].weeks) {
-  week = week === "A" ? "B" : "A";
-  store.set("week", week);
-}
 saveDay();
-let loads = store.get("loads", {});   // carga anotada por exercício (persistente)
+
+let kg = store.get("kg", {});         // carga atual por exercício (ID do catálogo)
+let hist = store.get("hist", {});     // histórico por exercício: [{ date, day, kg, sets, rx }]
 let last = store.get("last", {});     // último dia em que cada treino teve algo marcado
-let done = loadDone();                // séries feitas hoje por exercício, zera quando muda a data
-const openHow = new Set();            // "Como fazer" abertos, preservados entre re-renders
+let done = loadDone();                // séries feitas hoje, chave "treino:exercício"; zera quando muda a data
+const openDet = new Set();            // "Como fazer"/"Histórico" abertos, preservados entre re-renders
 
 function loadDone() {
   const d = store.get("done", null);
@@ -35,7 +63,25 @@ function loadDone() {
 
 function ago(date) {
   const days = Math.round((new Date(today()) - new Date(date)) / 864e5);
-  return days === 1 ? "ontem" : `há ${days} dias`;
+  return days === 0 ? "hoje" : days === 1 ? "ontem" : `há ${days} dias`;
+}
+function shortDate(date) {
+  const [y, m, d] = date.split("-");
+  return y === today().slice(0, 4) ? `${d}/${m}` : `${d}/${m}/${y.slice(2)}`;
+}
+const fmtKg = v => v ? `${v} kg` : "sem carga";
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+// ---- Histórico: uma entrada por exercício por dia ----
+const entries = id => hist[id] || [];
+const todayEntry = id => entries(id).find(h => h.date === today());
+const prevEntry = id => entries(id).filter(h => h.date < today()).at(-1);
+
+function logSets(e, n) {
+  const list = entries(e.id).filter(h => h.date !== today());
+  if (n > 0) list.push({ date: today(), day, kg: kg[e.id] || null, sets: n, rx: e.sets });
+  if (list.length) hist[e.id] = list; else delete hist[e.id];
+  store.set("hist", hist);
 }
 
 // "2–3 × 8–12" → mínimo 2, máximo 3 séries; reps "8–12 reps"
@@ -44,43 +90,63 @@ function setRange(e) {
   return { min: +m[1], max: +(m[2] || m[1]) };
 }
 const repsOf = e => e.sets.split("×")[1].trim().replace(/^([\d–]+)/, "$1 reps");
-const got = id => done.sets[id] || 0;
-const isDone = e => got(idOf(e)) >= setRange(e).max;
+const key = e => day + ":" + e.id;
+const got = e => done.sets[key(e)] || 0;
+const isDone = e => got(e) >= setRange(e).max;
 
 function visible() {
-  const items = D[day].items.filter(e => !e.week || e.week === week);
+  const items = D[day].items;
   return { items, exs: items.filter(e => !e.sec) };
 }
 
+function historyList(id) {
+  const list = entries(id).slice().reverse();
+  return `<ol class="hist-list">${list.slice(0, 12).map(h =>
+    `<li><span>${shortDate(h.date)}</span><b>${esc(fmtKg(h.kg))}</b><span>${plural(h.sets, "série")}</span></li>`).join("")}</ol>
+    ${list.length > 12 ? `<p class="hist-more">+${list.length - 12} mais antigos (no arquivo exportado)</p>` : ""}`;
+}
+
 function card(e, num, current) {
-  const id = idOf(e), { min, max } = setRange(e), n = got(id), fin = n >= max;
-  const spine = !!e.tip && e.tip.includes("Coluna:");
+  const id = e.id, { min, max } = setRange(e), n = got(e), fin = n >= max;
   const rest = e.rest === "—" ? "direto pro próximo" : `descanso ${e.rest}`;
+  const prev = prevEntry(id), nHist = entries(id).length;
   let plates = "";
   for (let s = 1; s <= max; s++) {
     const opt = s > min;
     plates += `<button class="set${s <= n ? " on" : ""}${opt ? " opt" : ""}" data-id="${id}" data-s="${s}"
       aria-pressed="${s <= n}" aria-label="Série ${s}${opt ? " (opcional)" : ""}">${s}</button>`;
   }
-  return `<article class="ex${fin ? " done" : ""}${current ? " current" : ""}" id="${id}">
+  return `<article class="ex${fin ? " done" : ""}${current ? " current" : ""}" id="ex-${id}">
     <span class="num">${num}</span>
     <div class="ex-head"><h3>${e.name}</h3><p class="muscle">${e.tag}</p></div>
     <label class="check"><input type="checkbox" data-id="${id}" ${fin ? "checked" : ""} aria-label="Feito: ${e.name}"></label>
     <div class="ex-body">
       <p class="meta"><span>${repsOf(e)}</span><span>${rest}</span><span class="int${e.int === "Falha" ? " fail" : ""}">${e.int}</span></p>
-      ${spine ? `<p class="spine">${e.tip}</p>` : ""}
+      ${e.spine && e.tip ? `<p class="spine"><strong>Coluna:</strong> ${e.tip}</p>` : ""}
       <div class="sets-row">
         <div class="sets" role="group" aria-label="Séries">${plates}</div>
-        <label class="load"><span>Carga</span><input inputmode="decimal" placeholder="—" data-id="${id}" value="${loads[id] || ""}"><span>kg</span></label>
+        <label class="load"><span>Carga</span><input inputmode="decimal" placeholder="—" data-id="${id}" value="${esc(kg[id] || "")}"><span>kg</span></label>
       </div>
-      <details class="how" data-id="${id}"${openHow.has(id) ? " open" : ""}><summary>Como fazer</summary>
-        <p>${e.how}</p>${e.tip && !spine ? `<p class="tip">${e.tip}</p>` : ""}</details>
+      ${prev ? `<p class="prev">Última vez: <b>${esc(fmtKg(prev.kg))}</b> · ${plural(prev.sets, "série")} · ${ago(prev.date)}</p>` : ""}
+      <details class="how" data-key="how:${id}"${openDet.has("how:" + id) ? " open" : ""}><summary>Como fazer</summary>
+        <p>${e.how}</p>${e.tip && !e.spine ? `<p class="tip">${e.tip}</p>` : ""}</details>
+      ${nHist ? `<details class="how hist" data-key="hist:${id}"${openDet.has("hist:" + id) ? " open" : ""}>
+        <summary>Histórico (${nHist})</summary>${historyList(id)}</details>` : ""}
     </div></article>`;
+}
+
+function renderNav() {
+  const nav = document.getElementById("tabs");
+  nav.style.gridTemplateColumns = `repeat(${ORDER.length}, 1fr)`;
+  nav.innerHTML = ORDER.map(k => `<button role="tab" data-day="${k}">${D[k].tab}</button>`).join("");
+  nav.querySelectorAll("button").forEach(b => b.onclick = () => {
+    day = b.dataset.day; saveDay(); render(); window.scrollTo({ top: 0 });
+  });
 }
 
 function render() {
   const d = D[day], { items, exs } = visible();
-  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.day === day));
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.day === day));
   const count = exs.filter(isDone).length;
   const current = exs.find(e => !isDone(e));
 
@@ -89,13 +155,10 @@ function render() {
      <span class="count">${count} de ${exs.length}</span>${count ? `<button id="reset" class="link">Zerar</button>` : ""}`;
 
   const prev = last[day] && last[day] !== today() ? `<span>Último: ${ago(last[day])}</span>` : "";
-  let html = `<div class="day-head"><h2>${d.title}</h2><p class="day-meta"><span>${d.time}</span>${prev}</p></div>`;
-  if (d.weeks) html += `<div class="seg" role="group" aria-label="Variação do leg press">
-      <button aria-pressed="${week === "A"}" data-w="A"><b>Semana A</b><span>Leg press 45°</span></button>
-      <button aria-pressed="${week === "B"}" data-w="B"><b>Semana B</b><span>Leg press unilateral</span></button></div>`;
+  let html = `<div class="day-head"><h2>${d.title}</h2><p class="day-meta"><span>${d.tab}</span><span>${d.time}</span>${prev}</p></div>`;
   if (!current) {
-    const next = D[ORDER[(ORDER.indexOf(day) + 1) % ORDER.length]].title;
-    html += `<div class="all-done"><strong>Treino concluído</strong><span>Próximo: ${next.toLowerCase()}</span></div>`;
+    const next = D[ORDER[(ORDER.indexOf(day) + 1) % ORDER.length]];
+    html += `<div class="all-done"><strong>Treino concluído</strong><span>Próximo: ${next.tab.toLowerCase()} (${next.title.toLowerCase()})</span></div>`;
   }
 
   let n = 0;
@@ -110,17 +173,20 @@ function render() {
   return current;
 }
 
-function save(id, n, max) {
+function save(e, n) {
   if (done.date !== today()) done = { date: today(), sets: {} };
-  if (n > 0) done.sets[id] = Math.min(n, max); else delete done.sets[id];
+  n = Math.min(n, setRange(e).max);
+  if (n > 0) done.sets[key(e)] = n; else delete done.sets[key(e)];
   store.set("done", done);
+  logSets(e, n);
+  if (n > 0) { last[day] = today(); store.set("last", last); }
 }
 
 // Depois de terminar um exercício, traz o próximo pra tela
 function update(justFinished) {
   const current = render();
   if (justFinished && current) {
-    const el = document.getElementById(idOf(current));
+    const el = document.getElementById("ex-" + current.id);
     const r = el.getBoundingClientRect();
     if (r.top < 140 || r.bottom > innerHeight - 120) el.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
   }
@@ -128,16 +194,13 @@ function update(justFinished) {
 
 // Delegação de eventos no container do treino (sobrevive aos re-renders)
 const main = document.getElementById("day");
+const exById = id => visible().exs.find(x => x.id === id);
 main.addEventListener("click", ev => {
-  const t = ev.target.closest("button");
+  const t = ev.target.closest("button.set");
   if (!t) return;
-  if (t.dataset.w) { week = t.dataset.w; store.set("week", week); render(); return; }
-  if (!t.classList.contains("set")) return;
-  const id = t.dataset.id, s = +t.dataset.s;
-  const e = visible().exs.find(x => idOf(x) === id), { max } = setRange(e);
-  const wasDone = isDone(e), adding = s > got(id);
-  save(id, adding ? s : s - 1, max);
-  if (adding) { last[day] = today(); store.set("last", last); }
+  const e = exById(t.dataset.id), s = +t.dataset.s;
+  const wasDone = isDone(e), adding = s > got(e);
+  save(e, adding ? s : s - 1);
   update(!wasDone && isDone(e));
   const allDone = visible().exs.every(isDone);
   if (adding && e.rest !== "—" && !allDone) startTimer(parseRest(e.rest), e.name);
@@ -145,34 +208,32 @@ main.addEventListener("click", ev => {
 });
 main.addEventListener("change", ev => {
   const t = ev.target;
-  if (t.type !== "checkbox") return;
-  const e = visible().exs.find(x => idOf(x) === t.dataset.id);
-  save(t.dataset.id, t.checked ? setRange(e).max : 0, setRange(e).max);
-  if (t.checked) { last[day] = today(); store.set("last", last); }
-  update(t.checked);
+  if (t.type === "checkbox") {
+    const e = exById(t.dataset.id);
+    save(e, t.checked ? setRange(e).max : 0);
+    update(t.checked);
+  }
 });
 main.addEventListener("input", ev => {
   const t = ev.target;
   if (!t.matches(".load input")) return;
-  const v = t.value.trim();
-  if (v) loads[t.dataset.id] = v; else delete loads[t.dataset.id];
-  store.set("loads", loads);
+  const id = t.dataset.id, v = t.value.trim();
+  if (v) kg[id] = v; else delete kg[id];
+  store.set("kg", kg);
+  const h = todayEntry(id);
+  if (h) { h.kg = v || null; store.set("hist", hist); }
 });
 main.addEventListener("toggle", ev => {
   const t = ev.target;
-  if (!t.matches(".how")) return;
-  if (t.open) openHow.add(t.dataset.id); else openHow.delete(t.dataset.id);
+  if (!t.matches("details[data-key]")) return;
+  if (t.open) openDet.add(t.dataset.key); else openDet.delete(t.dataset.key);
 }, true);
 
 document.getElementById("progress").addEventListener("click", ev => {
   if (ev.target.id !== "reset" || !confirm("Desmarcar todas as séries de hoje neste treino?")) return;
-  visible().exs.forEach(e => delete done.sets[idOf(e)]);
+  visible().exs.forEach(e => { delete done.sets[key(e)]; logSets(e, 0); });
   store.set("done", done);
   render();
-});
-
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
-  day = b.dataset.day; saveDay(); render(); window.scrollTo({ top: 0 });
 });
 
 // Se o app ficou aberto de um dia pro outro, zera as séries ao voltar
@@ -181,6 +242,42 @@ document.addEventListener("visibilitychange", () => {
   if (done.date !== today()) { done = loadDone(); render(); }
   if (wakeOn) requestWake();
 });
+
+// ---- Exportar / importar histórico (os dados ficam só neste aparelho) ----
+document.getElementById("export").onclick = () => {
+  const data = { app: "ficha-treino", version: 2, exported: new Date().toISOString(), kg, hist, last };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+  a.download = `ficha-treino-${today()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+const fileIn = document.getElementById("import-file");
+document.getElementById("import").onclick = () => fileIn.click();
+fileIn.onchange = async () => {
+  const f = fileIn.files[0];
+  fileIn.value = "";
+  if (!f) return;
+  let data;
+  try { data = JSON.parse(await f.text()); } catch (e) { data = null; }
+  if (!data || data.app !== "ficha-treino" || typeof data.hist !== "object") { alert("Esse arquivo não é um backup da ficha."); return; }
+  const ids = Object.keys(data.hist);
+  if (!confirm(`Juntar o backup de ${data.exported?.slice(0, 10) || "?"} (${ids.length} exercícios) com o histórico deste aparelho? No mesmo dia, vale o do arquivo.`)) return;
+  // Carga atual: fica a do lado com o registro mais recente
+  for (const [id, v] of Object.entries(data.kg || {})) {
+    const mine = entries(id).at(-1)?.date || "", theirs = (data.hist[id] || []).at(-1)?.date || "";
+    if (!kg[id] || theirs > mine) kg[id] = v;
+  }
+  for (const id of ids) {
+    const byDate = new Map(entries(id).map(h => [h.date, h]));
+    for (const h of data.hist[id] || []) if (h && h.date) byDate.set(h.date, h);
+    hist[id] = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  }
+  for (const [d, date] of Object.entries(data.last || {})) if (!last[d] || date > last[d]) last[d] = date;
+  store.set("hist", hist); store.set("kg", kg); store.set("last", last);
+  render();
+  alert("Histórico importado.");
+};
 
 // ---- Timer de descanso ----
 const timerEl = document.getElementById("timer");
@@ -263,4 +360,5 @@ if ("wakeLock" in navigator) {
   };
 }
 
+renderNav();
 render();

@@ -20,17 +20,13 @@
   <header class="masthead">
     <div>
       <h1>Ficha de treino</h1>
-      <p>3 treinos por semana, foco em hipertrofia, coluna protegida</p>
+      <p>3 treinos em rotação, cada músculo 2× por semana, coluna protegida</p>
     </div>
     <button id="wake" class="switch" role="switch" aria-checked="false" hidden><span class="knob" aria-hidden="true"></span>Tela ligada</button>
   </header>
 
   <div class="top">
-    <nav role="tablist" aria-label="Treino">
-      <button role="tab" data-day="perna">Perna</button>
-      <button role="tab" data-day="peito">Peito e costas</button>
-      <button role="tab" data-day="bracos">Ombro e braços</button>
-    </nav>
+    <nav id="tabs" role="tablist" aria-label="Treino"></nav>
     <div id="progress" class="progress"></div>
   </div>
 
@@ -47,8 +43,15 @@
       <li><b>Aquecimento:</b> 5 min de bike + 1–2 séries leves do primeiro exercício, e 1 série leve no primeiro exercício de cada grupo muscular novo.</li>
       <li><b>Bi-set:</b> faça os dois exercícios em sequência e descanse só depois do par.</li>
       <li><b>Séries:</b> toque no número da série ao terminar. O descanso começa sozinho.</li>
+      <li><b>Histórico:</b> carga e séries ficam salvas por exercício, mesmo se ele sair da ficha e voltar depois.</li>
     </ul>
   </details>
+
+  <section class="backup">
+    <p><b>Histórico salvo só neste aparelho.</b> Exporte de vez em quando para não perder ao trocar de celular ou limpar o navegador.</p>
+    <div><button id="export">Exportar</button><button id="import">Importar</button></div>
+    <input id="import-file" type="file" accept="application/json,.json" hidden>
+  </section>
 </div>
 
 <div id="timer" class="timer" hidden>
@@ -59,6 +62,7 @@
   <button id="t-stop">Parar</button>
 </div>
 
+<script src="js/exercises.js"></script>
 <script src="js/data.js"></script>
 <script src="js/app.js"></script>
 </body>

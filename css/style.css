@@ -58,12 +58,6 @@ nav button[aria-selected="true"] { background: var(--accent); color: var(--accen
 .day-head h2 { font-family: var(--display); font-weight: 800; font-size: 2.1rem; line-height: 1; text-transform: uppercase; margin: 0; text-wrap: balance; }
 .day-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; color: var(--muted); font-size: .9rem; }
 
-.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--chip); padding: 4px; border-radius: 12px; margin-bottom: 14px; }
-.seg button { display: grid; padding: 8px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; line-height: 1.2; }
-.seg button b { font-family: var(--display); font-weight: 700; font-size: 1.05rem; }
-.seg button span { font-size: .8rem; }
-.seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); }
-
 .all-done { display: grid; gap: 2px; background: var(--accent); color: var(--accent-ink); padding: 14px 16px; border-radius: 14px; margin-bottom: 12px; }
 .all-done strong { font-family: var(--display); font-weight: 800; font-size: 1.5rem; line-height: 1.1; text-transform: uppercase; }
 .all-done span { font-size: .92rem; font-weight: 500; }
@@ -118,6 +112,15 @@ main { display: flex; flex-direction: column; gap: 10px; }
 .how p { margin: 4px 0 0; font-size: .95rem; max-width: 60ch; }
 .how .tip { color: var(--muted); font-size: .88rem; margin-top: 6px; }
 
+/* Última vez + histórico */
+.prev { margin: 8px 0 0; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.prev b { color: var(--fg); font-weight: 600; }
+.how.hist { margin-top: 0; }
+.hist-list { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 2px; font-size: .88rem; font-variant-numeric: tabular-nums; max-width: 22rem; }
+.hist-list li { display: grid; grid-template-columns: 4.5rem 1fr auto; gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--line); color: var(--muted); }
+.hist-list b { color: var(--fg); font-weight: 600; }
+.hist-more { margin: 4px 0 0; color: var(--muted); font-size: .8rem; }
+
 /* Exercício feito: vira uma linha só */
 .ex.done { padding-block: 10px; background: transparent; }
 .ex.done .ex-body { display: none; }
@@ -137,6 +140,13 @@ main { display: flex; flex-direction: column; gap: 10px; }
 .rules[open] summary::after { transform: translateY(2px) rotate(-135deg); }
 .rules ul { margin: 0; padding: 12px 14px 14px 2rem; border-top: 1px solid var(--line); display: grid; gap: 8px; color: var(--muted); font-size: .92rem; }
 .rules li b { color: var(--fg); font-weight: 600; }
+
+/* Backup */
+.backup { margin-top: 12px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: .85rem; }
+.backup p { margin: 0; flex: 1 1 16rem; }
+.backup b { color: var(--fg); font-weight: 600; }
+.backup div { display: flex; gap: 6px; }
+.backup button { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg); font-weight: 600; font-size: .88rem; cursor: pointer; }
 
 /* Timer de descanso */
 .timer { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 10; max-width: 624px; margin: 0 auto; background: var(--fg); color: var(--bg); border-radius: 16px; padding: 14px 12px 12px 16px; display: flex; align-items: center; gap: 10px; overflow: hidden; box-shadow: 0 8px 28px rgba(0, 0, 0, .35); }
