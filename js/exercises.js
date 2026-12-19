@@ -1,6 +1,7 @@
 /* Catálogo de exercícios: um item por exercício, indexado por um ID fixo.
    O ID é a chave do histórico salvo no aparelho: NUNCA mude um ID depois de usado
    (nome, texto e músculos podem mudar à vontade). Variação com carga diferente = ID novo.
+   variant = rótulo curto, usado quando o treino deixa escolher entre variações.
    muscles.primary conta 1 série por série feita; muscles.secondary entra só como apoio. */
 const EX = {
   // ---- Pernas ----
@@ -36,12 +37,19 @@ const EX = {
   "supino-inclinado-halteres": { name: "Supino inclinado com halteres", tag: "Peito superior",
     muscles: { primary: ["peito"], secondary: ["ombro-frontal", "triceps"] },
     how: "Banco a 30°, escápulas juntas e para baixo. Desça até os halteres na linha do peito com bom alongamento, cotovelos a uns 45° do tronco." },
-  "supino-reto": { name: "Supino reto (máquina ou barra)", tag: "Peito",
+  "supino-reto-maquina": { name: "Supino reto na máquina", variant: "Máquina", tag: "Peito",
     muscles: { primary: ["peito"], secondary: ["ombro-frontal", "triceps"] },
-    how: "Escápulas retraídas, pés firmes no chão. Desça controlado até o peito e empurre sem tirar os ombros do banco." },
-  "crucifixo-peito": { name: "Crucifixo na polia ou peck deck", tag: "Peito",
+    how: "Banco ajustado para as pegadas ficarem na linha do meio do peito. Escápulas retraídas, pés firmes no chão. Desça controlado até um bom alongamento e empurre sem tirar os ombros do encosto." },
+  "supino-reto-barra": { name: "Supino reto com barra", variant: "Barra", tag: "Peito",
+    muscles: { primary: ["peito"], secondary: ["ombro-frontal", "triceps"] },
+    how: "Escápulas retraídas e para baixo, pés firmes no chão. Desça controlado até a barra tocar o peito na linha do mamilo, cotovelos a uns 45–70° do tronco, e empurre sem tirar os ombros do banco.",
+    tip: "Use as travas de segurança do rack ou alguém de apoio: as séries vão perto da falha." },
+  "crucifixo-peck-deck": { name: "Peck deck (voador)", variant: "Peck deck", tag: "Peito",
     muscles: { primary: ["peito"], secondary: [] },
-    how: "Cotovelos levemente flexionados e fixos. Abra até alongar bem o peito e feche apertando no meio." },
+    how: "Banco ajustado para as pegadas ficarem na altura do peito. Cotovelos levemente flexionados e fixos. Abra até alongar bem o peito e feche apertando no meio." },
+  "crucifixo-polia": { name: "Crucifixo na polia", variant: "Polia", tag: "Peito",
+    muscles: { primary: ["peito"], secondary: [] },
+    how: "Polias na altura do ombro ou um pouco abaixo, um passo à frente da máquina. Cotovelos levemente flexionados e fixos. Abra até alongar bem o peito e feche apertando no meio." },
 
   // ---- Costas ----
   "puxada-frontal": { name: "Puxada frontal", tag: "Dorsais",

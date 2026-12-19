@@ -92,6 +92,11 @@ main { display: flex; flex-direction: column; gap: 10px; }
 .spine { margin: 8px 0 0; font-size: .88rem; color: var(--muted); padding-left: 10px; border-left: 2px solid var(--warn); }
 .spine strong, .tip strong { color: var(--warn); font-weight: 600; }
 
+/* Variação do exercício (ex.: máquina ou barra) */
+.variants { display: inline-flex; gap: 3px; margin-top: 10px; padding: 3px; background: var(--chip); border-radius: 10px; }
+.variants button { min-height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-weight: 600; font-size: .85rem; cursor: pointer; }
+.variants button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+
 /* Anilhas de série + carga */
 .sets-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
 .sets { display: flex; gap: 8px; }

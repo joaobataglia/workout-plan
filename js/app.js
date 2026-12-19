@@ -9,12 +9,37 @@ const today = () => new Date().toLocaleDateString("sv"); // YYYY-MM-DD no fuso l
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-// Item do treino + exercício do catálogo = o que a tela usa (id = ID do catálogo)
-for (const [k, d] of Object.entries(D)) d.items = d.items.map(it => {
+// Item do treino: ex é um ID ou uma lista de variações. A variação escolhida fica salva por treino/posição.
+let pick = store.get("pick", {});
+for (const [k, d] of Object.entries(D)) d.items = d.items.filter(it => {
+  if (it.sec) return true;
+  const ids = [].concat(it.ex), bad = ids.filter(id => !EX[id]);
+  if (bad.length) console.error(`Treino ${k}: ${bad.join(", ")} não existe em exercises.js`);
+  it.options = ids.filter(id => EX[id]);
+  it.slot = k + ":" + it.options[0];
+  return it.options.length > 0;
+});
+// Item + exercício do catálogo = o que a tela usa (id = ID do catálogo da variação atual)
+function resolve(it) {
   if (it.sec) return it;
-  if (!EX[it.ex]) { console.error(`Treino ${k}: exercício "${it.ex}" não existe em exercises.js`); return null; }
-  return { ...EX[it.ex], ...it, id: it.ex };
-}).filter(Boolean);
+  const id = it.options.includes(pick[it.slot]) ? pick[it.slot] : it.options[0];
+  return { ...EX[id], ...it, id };
+}
+
+// IDs que viraram outro ID: carga e histórico salvos (e backups importados) passam para o novo
+const RENAMED = { "supino-reto": "supino-reto-maquina", "crucifixo-peito": "crucifixo-peck-deck" };
+// Junta dois históricos de um exercício; no mesmo dia vale o de b
+function mergeHist(a = [], b = []) {
+  const byDate = new Map(a.map(h => [h.date, h]));
+  for (const h of b) if (h && h.date) byDate.set(h.date, h);
+  return [...byDate.values()].sort((x, y) => x.date.localeCompare(y.date));
+}
+function renameIds(kg, hist) {
+  for (const [from, to] of Object.entries(RENAMED)) {
+    if (kg[from] !== undefined) { if (!kg[to]) kg[to] = kg[from]; delete kg[from]; }
+    if (hist[from]) { hist[to] = mergeHist(hist[from], hist[to]); delete hist[from]; }
+  }
+}
 
 // ---- Migração única: carga antiga era salva por "treino:nome-do-exercicio" ----
 const OLD_IDS = {
@@ -30,12 +55,17 @@ const OLD_IDS = {
 if (store.get("v", 1) < 2) {
   const old = store.get("loads", {}), kg = store.get("kg", {});
   for (const [key, v] of Object.entries(old)) {
-    const slug = key.split(":").pop(), id = OLD_IDS[slug] || slug;
+    const slug = key.split(":").pop(), id = RENAMED[OLD_IDS[slug] || slug] || OLD_IDS[slug] || slug;
     if (EX[id] && !kg[id]) kg[id] = v;
     else if (!EX[id]) console.warn("Carga antiga sem exercício correspondente:", key, v);
   }
   store.set("kg", kg);
   store.set("v", 2); // "loads" fica guardado como backup
+}
+if (store.get("v", 1) < 3) {
+  const kg = store.get("kg", {}), hist = store.get("hist", {});
+  renameIds(kg, hist);
+  store.set("kg", kg); store.set("hist", hist); store.set("v", 3);
 }
 
 // Pede ao navegador para não apagar os dados sozinho (Safari apaga sites parados há ~7 dias)
@@ -95,7 +125,7 @@ const got = e => done.sets[key(e)] || 0;
 const isDone = e => got(e) >= setRange(e).max;
 
 function visible() {
-  const items = D[day].items;
+  const items = D[day].items.map(resolve);
   return { items, exs: items.filter(e => !e.sec) };
 }
 
@@ -121,6 +151,8 @@ function card(e, num, current) {
     <div class="ex-head"><h3>${e.name}</h3><p class="muscle">${e.tag}</p></div>
     <label class="check"><input type="checkbox" data-id="${id}" ${fin ? "checked" : ""} aria-label="Feito: ${e.name}"></label>
     <div class="ex-body">
+      ${e.options.length > 1 ? `<div class="variants" role="group" aria-label="Variação">${e.options.map(o =>
+        `<button data-slot="${e.slot}" data-pick="${o}" aria-pressed="${o === e.id}">${EX[o].variant || EX[o].name}</button>`).join("")}</div>` : ""}
       <p class="meta"><span>${repsOf(e)}</span><span>${rest}</span><span class="int${e.int === "Falha" ? " fail" : ""}">${e.int}</span></p>
       ${e.spine && e.tip ? `<p class="spine"><strong>Coluna:</strong> ${e.tip}</p>` : ""}
       <div class="sets-row">
@@ -196,6 +228,8 @@ function update(justFinished) {
 const main = document.getElementById("day");
 const exById = id => visible().exs.find(x => x.id === id);
 main.addEventListener("click", ev => {
+  const v = ev.target.closest("button[data-pick]");
+  if (v) { pick[v.dataset.slot] = v.dataset.pick; store.set("pick", pick); render(); return; }
   const t = ev.target.closest("button.set");
   if (!t) return;
   const e = exById(t.dataset.id), s = +t.dataset.s;
@@ -261,18 +295,16 @@ fileIn.onchange = async () => {
   let data;
   try { data = JSON.parse(await f.text()); } catch (e) { data = null; }
   if (!data || data.app !== "ficha-treino" || typeof data.hist !== "object") { alert("Esse arquivo não é um backup da ficha."); return; }
+  data.kg ||= {};
+  renameIds(data.kg, data.hist); // backups antigos usam IDs que mudaram
   const ids = Object.keys(data.hist);
   if (!confirm(`Juntar o backup de ${data.exported?.slice(0, 10) || "?"} (${ids.length} exercícios) com o histórico deste aparelho? No mesmo dia, vale o do arquivo.`)) return;
   // Carga atual: fica a do lado com o registro mais recente
-  for (const [id, v] of Object.entries(data.kg || {})) {
+  for (const [id, v] of Object.entries(data.kg)) {
     const mine = entries(id).at(-1)?.date || "", theirs = (data.hist[id] || []).at(-1)?.date || "";
     if (!kg[id] || theirs > mine) kg[id] = v;
   }
-  for (const id of ids) {
-    const byDate = new Map(entries(id).map(h => [h.date, h]));
-    for (const h of data.hist[id] || []) if (h && h.date) byDate.set(h.date, h);
-    hist[id] = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
-  }
+  for (const id of Object.keys(data.hist)) hist[id] = mergeHist(entries(id), data.hist[id]);
   for (const [d, date] of Object.entries(data.last || {})) if (!last[d] || date > last[d]) last[d] = date;
   store.set("hist", hist); store.set("kg", kg); store.set("last", last);
   render();

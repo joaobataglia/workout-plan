@@ -1,5 +1,6 @@
 /* Treinos: cada item aponta para um exercício do catálogo (js/exercises.js) pelo ID
    e define a prescrição daquele treino. { sec } = título de seção, pair = bi-set.
+   ex com lista de IDs = variações à escolha no card (cada uma com carga e histórico próprios).
    Rotação A → B → C por dia de academia: com 3 dias/semana cada músculo cai 2× na semana. */
 const ABS = "Abdômen";
 const D = {
@@ -21,10 +22,10 @@ const D = {
   b: {
     tab: "Treino B", title: "Peito, costas, ombro e braços", time: "~60 min",
     items: [
-      { ex: "supino-reto", sets: "3 × 6–10", rest: "2–3 min", int: "RIR 1" },
+      { ex: ["supino-reto-maquina", "supino-reto-barra"], sets: "3 × 6–10", rest: "2–3 min", int: "RIR 1" },
       { ex: "remada-apoiada", sets: "3 × 8–12", rest: "2 min", int: "RIR 1" },
       { ex: "desenvolvimento-halteres", sets: "3 × 6–10", rest: "2–3 min", int: "RIR 1–2" },
-      { ex: "crucifixo-peito", sets: "2 × 10–15", rest: "1,5 min", int: "Falha" },
+      { ex: ["crucifixo-peck-deck", "crucifixo-polia"], sets: "2 × 10–15", rest: "1,5 min", int: "Falha" },
       { ex: "elevacao-lateral-polia", sets: "2 × 10–15", rest: "1,5 min", int: "Falha" },
       { pair: 1, ex: "rosca-inclinada", sets: "3 × 8–12", rest: "—", int: "RIR 1" },
       { pair: 1, ex: "triceps-frances-polia", sets: "3 × 8–12", rest: "1,5–2 min", int: "RIR 1" },
